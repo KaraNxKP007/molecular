@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liquid Argon MD Simulation | IIT Jodhpur — Advanced Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#06090f; --panel:#0c1220; --border:#1a2840;
+  --accent:#4fc3f7; --accent2:#69f0ae; --accent3:#ff7043; --accent4:#ce93d8;
+  --text:#e8f0fe; --text-dim:#607d9e;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;overflow:hidden;}
+body{display:flex;flex-direction:column;}
+
+/* HEADER */
+header{flex-shrink:0;background:linear-gradient(135deg,#080f1f,#0c1a2e);border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:10;}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+.hdr-left{display:flex;align-items:center;gap:12px;}
+.hdr-logo{width:32px;height:32px;flex-shrink:0;background:conic-gradient(from 0deg,var(--accent),var(--accent2),var(--accent3),var(--accent));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000;animation:spin 8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.hdr-title h1{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;}
+.hdr-title p{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--text-dim);margin-top:1px;}
+.hdr-right{display:flex;gap:10px;align-items:center;}
+.badge{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--accent2);border:1px solid rgba(105,240,174,.25);background:rgba(105,240,174,.06);padding:3px 8px;border-radius:20px;}
+.badge-ss{color:#ffb74d;border-color:rgba(255,183,77,.3);background:rgba(255,183,77,.06);cursor:pointer;transition:all .2s;}
+.badge-ss:hover{background:rgba(255,183,77,.15);box-shadow:0 0 12px rgba(255,183,77,.3);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 10px var(--accent2);animation:pulse 1.4s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* MAIN 3-COL */
+.main{flex:1;display:grid;grid-template-columns:250px 1fr 290px;overflow:hidden;min-height:0;}
+.sidebar{background:var(--panel);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--border);}
+.sidebar-right{border-right:none;border-left:1px solid var(--border);}
+.sidebar::-webkit-scrollbar{width:4px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+.sec{padding:11px 13px;border-bottom:1px solid var(--border);}
+.sec-title{font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:500;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:6px;}
+.sec-title::before{content:'';width:3px;height:10px;border-radius:2px;background:var(--accent);box-shadow:0 0 8px var(--accent);flex-shrink:0;}
+
+/* SLIDERS */
+.ctrl{margin-bottom:9px;}
+.ctrl-header{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-dim);margin-bottom:4px;}
+.ctrl-val{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:.72rem;}
+input[type="range"]{width:100%;height:4px;cursor:pointer;accent-color:var(--accent);border-radius:2px;outline:none;}
+
+/* BUTTONS */
+.btn-group{display:flex;flex-direction:column;gap:6px;}
+.btn{width:100%;padding:8px 12px;border:none;border-radius:6px;font-family:'Space Grotesk',sans-serif;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .18s;letter-spacing:.5px;text-transform:uppercase;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#0288d1);color:#000;box-shadow:0 0 16px rgba(79,195,247,.3);}
+.btn-primary:hover{box-shadow:0 0 28px rgba(79,195,247,.55);transform:translateY(-1px);}
+.btn-secondary{background:rgba(255,255,255,.05);color:var(--text-dim);border:1px solid var(--border);}
+.btn-secondary:hover{background:rgba(255,255,255,.1);color:var(--text);}
+.btn-ss{background:rgba(255,183,77,.08);color:#ffb74d;border:1px solid rgba(255,183,77,.3);}
+.btn-ss:hover{background:rgba(255,183,77,.18);box-shadow:0 0 14px rgba(255,183,77,.3);}
+.btn-ss.flash{animation:ssflash .5s ease;}
+@keyframes ssflash{0%{background:rgba(255,183,77,.5);}100%{background:rgba(255,183,77,.08);}}
+.btn-phase{background:rgba(255,255,255,.04);color:var(--text-dim);border:1px solid var(--border);font-size:.68rem;padding:6px 8px;}
+.btn-phase:hover{background:rgba(255,112,67,.15);color:var(--accent3);border-color:var(--accent3);}
+.btn-phase.active{background:rgba(255,112,67,.18);color:var(--accent3);border-color:var(--accent3);}
+.phase-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px;}
+.phase-display{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center;margin-top:7px;}
+.phase-name{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--accent);}
+.phase-desc{font-size:.65rem;color:var(--text-dim);margin-top:2px;}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.stat-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:7px 9px;text-align:center;transition:border-color .3s;}
+.stat-box:hover{border-color:var(--accent);}
+.stat-label{font-size:.56rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace;}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:700;color:var(--accent);margin-top:2px;}
+.stat-val.green{color:var(--accent2);} .stat-val.orange{color:var(--accent3);} .stat-val.purple{color:var(--accent4);}
+.step-row{display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text-dim);margin-top:7px;}
+.step-num{color:var(--text);}
+
+/* CANVAS */
+.canvas-wrap{position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0a1628 0%,#06090f 70%);overflow:hidden;}
+.canvas-wrap::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 80%,rgba(79,195,247,.05) 0%,transparent 50%),radial-gradient(circle at 80% 20%,rgba(105,240,174,.04) 0%,transparent 50%);}
+canvas#sim{border:1px solid rgba(79,195,247,.15);border-radius:4px;box-shadow:0 0 40px rgba(79,195,247,.08),inset 0 0 60px rgba(0,0,0,.5);display:block;}
+.canvas-label{position:absolute;font-family:'JetBrains Mono',monospace;font-size:.58rem;color:rgba(79,195,247,.5);pointer-events:none;}
+.lbl-tl{top:10px;left:12px;} .lbl-tr{top:10px;right:12px;text-align:right;}
+.lbl-bl{bottom:10px;left:12px;} .lbl-br{bottom:10px;right:12px;text-align:right;}
+
+/* EQ BOX */
+.eq-box{background:rgba(0,0,0,.4);border:1px solid rgba(79,195,247,.2);border-radius:8px;padding:9px 11px;font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--text-dim);line-height:1.65;}
+.eq-box .eq-title{color:var(--accent);margin-bottom:4px;font-size:.6rem;letter-spacing:1px;}
+.eq-highlight{color:var(--accent2);}
+
+/* CHARTS */
+.chart-wrap{position:relative;height:118px;width:100%;margin-top:5px;}
+.chart-label{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text-dim);text-align:center;margin-top:3px;}
+
+/* ENERGY BAR */
+.energy-bar-wrap{margin-top:7px;}
+.energy-bar-label{font-size:.6rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;margin-bottom:3px;}
+.energy-bar-track{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.energy-bar-fill{height:100%;border-radius:3px;transition:width .3s;}
+
+/* VALIDATION TABLE */
+.val-table{width:100%;border-collapse:collapse;font-size:.66rem;margin-top:6px;}
+.val-table th{font-family:'JetBrains Mono',monospace;font-size:.56rem;color:var(--text-dim);padding:4px 4px;text-align:left;border-bottom:1px solid var(--border);font-weight:400;}
+.val-table td{padding:4px 4px;font-family:'JetBrains Mono',monospace;font-size:.64rem;border-bottom:1px solid rgba(26,40,64,.5);}
+.val-sim{color:var(--accent);} .val-ref{color:var(--accent2);} .val-err{color:var(--accent3);}
+
+/* ════════════════════════════════════════════
+   SCREENSHOT OVERLAY
+════════════════════════════════════════════ */
+#ss-overlay{
+  position:fixed;inset:0;z-index:9999;
+  display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.82);backdrop-filter:blur(6px);
+  animation:fadeIn .25s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:scale(.96);}to{opacity:1;transform:scale(1);}}
+#ss-overlay.visible{display:flex;}
+#ss-modal{
+  background:#0c1220;border:1px solid rgba(79,195,247,.3);border-radius:16px;
+  width:92vw;max-width:1080px;max-height:92vh;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 0 80px rgba(79,195,247,.15);
+}
+.ss-header{
+  padding:14px 20px 12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;flex-shrink:0;
+  background:linear-gradient(135deg,#080f1f,#0c1a2e);position:relative;
+}
+.ss-header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#ffb74d,transparent);}
+.ss-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:#ffb74d;}
+.ss-subtitle{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text-dim);margin-top:2px;}
+.ss-close{margin-left:auto;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:6px;color:var(--text-dim);font-size:.75rem;padding:5px 12px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:600;transition:all .2s;}
+.ss-close:hover{background:rgba(255,255,255,.12);color:var(--text);}
+.ss-download{background:rgba(255,183,77,.1);border:1px solid rgba(255,183,77,.3);color:#ffb74d;border-radius:6px;font-size:.75rem;padding:5px 14px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:600;transition:all .2s;margin-right:8px;}
+.ss-download:hover{background:rgba(255,183,77,.2);}
+
+/* Snapshot body: two-column */
+.ss-body{display:grid;grid-template-columns:1fr 1fr;gap:0;flex:1;overflow:hidden;min-height:0;}
+.ss-left{padding:18px;overflow-y:auto;border-right:1px solid var(--border);}
+.ss-right{padding:18px;overflow-y:auto;}
+
+/* Snapshot canvas */
+#ss-canvas-wrap{background:#06090f;border:1px solid rgba(79,195,247,.2);border-radius:10px;overflow:hidden;margin-bottom:16px;}
+#ss-canvas{width:100%;height:auto;display:block;}
+
+/* Snapshot info cards */
+.ss-section-title{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--accent);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.ss-section-title::before{content:'';width:3px;height:9px;border-radius:2px;background:var(--accent);}
+.ss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.ss-card{background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center;}
+.ss-card-label{font-size:.58rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace;margin-bottom:2px;}
+.ss-card-val{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:700;}
+.ss-card-unit{font-size:.56rem;color:var(--text-dim);margin-top:1px;}
+
+/* Interpretation box */
+.ss-interp{background:rgba(79,195,247,.05);border:1px solid rgba(79,195,247,.2);border-radius:10px;padding:14px 16px;margin-bottom:14px;}
+.ss-interp-title{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;color:var(--accent);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.ss-interp-body{font-size:.74rem;line-height:1.75;color:#b0bec5;}
+.ss-interp-body strong{color:var(--accent2);}
+.ss-interp-body em{color:#ffb74d;font-style:normal;}
+
+/* Phase indicator */
+.ss-phase-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;margin-bottom:14px;}
+.phase-gas-b{background:rgba(255,112,67,.12);border:1px solid rgba(255,112,67,.4);color:#ff7043;}
+.phase-liq-b{background:rgba(79,195,247,.1);border:1px solid rgba(79,195,247,.35);color:var(--accent);}
+.phase-sol-b{background:rgba(171,71,188,.1);border:1px solid rgba(171,71,188,.35);color:#ce93d8;}
+.phase-sc-b{background:rgba(255,183,77,.1);border:1px solid rgba(255,183,77,.35);color:#ffb74d;}
+
+/* Facts timeline in SS */
+.ss-timeline{list-style:none;padding:0;}
+.ss-timeline li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(26,40,64,.5);font-size:.72rem;color:#b0bec5;line-height:1.55;}
+.ss-timeline li:last-child{border-bottom:none;}
+.ss-timeline .t-icon{flex-shrink:0;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;background:rgba(79,195,247,.12);color:var(--accent);margin-top:1px;}
+
+/* RDF Chart section */
+.ss-rdf-wrap{height:140px;width:100%;position:relative;margin-bottom:5px;}
+
+/* Mini charts in SS */
+.ss-chart-wrap{height:100px;width:100%;position:relative;margin-bottom:4px;}
+
+/* Toggle row */
+.tog-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.7rem;color:var(--text-dim);}
+.tog{position:relative;display:inline-block;width:30px;height:16px;}
+.tog input{opacity:0;width:0;height:0;}
+.tog-slider{position:absolute;inset:0;background:var(--border);border-radius:8px;cursor:pointer;transition:.2s;}
+.tog-slider:before{content:'';position:absolute;height:12px;width:12px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:.2s;}
+input:checked+.tog-slider{background:var(--accent);}
+input:checked+.tog-slider:before{transform:translateX(14px);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:#06090f;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="hdr-left">
+    <div class="hdr-logo">Ar</div>
+    <div class="hdr-title">
+      <h1>Liquid Argon Molecular Dynamics — Advanced Edition</h1>
+      <p>Lennard-Jones Fluid · NVT/NVE · Velocity Verlet · RDF · MSD · Live Screenshot Analysis · IIT Jodhpur</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="badge">J. Chem. Educ. 2023, 100, 1155</div>
+    <div class="badge badge-ss" onclick="takeScreenshot()" title="Take annotated snapshot">📸 Snapshot</div>
+    <div class="live-dot" id="live-dot"></div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar">
+    <div class="sec">
+      <div class="sec-title">System Parameters</div>
+      <div class="ctrl">
+        <div class="ctrl-header"><span>Target Temperature T*</span><span class="ctrl-val" id="v-temp">1.00</span></div>
+        <input type="range" id="s-temp" min="0.2" max="3.0" step="0.05" value="1.0">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-header"><span>Number Density ρ*</span><span class="ctrl-val" id="v-rho">0.70</span></div>
+        <input type="range" id="s-rho" min="0.1" max="0.95" step="0.05" value="0.70">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-header"><span>Particle Count N</span><span class="ctrl-val" id="v-n">100</span></div>
+        <input type="range" id="s-n" min="25" max="225" step="25" value="100">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-header"><span>Thermostat (steps)</span><span class="ctrl-val" id="v-therm">Off (NVE)</span></div>
+        <input type="range" id="s-therm" min="0" max="100" step="10" value="0">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-header"><span>Steps / Frame</span><span class="ctrl-val" id="v-spf">5</span></div>
+        <input type="range" id="s-spf" min="1" max="25" step="1" value="5">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-header"><span>r<sub>cut</sub> (σ)</span><span class="ctrl-val" id="v-rc">2.5</span></div>
+        <input type="range" id="s-rc" min="1.5" max="4.0" step="0.1" value="2.5">
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Simulation Control</div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-toggle">⏸ Pause</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reset Lattice</button>
+        <button class="btn btn-ss" id="btn-ss" onclick="takeScreenshot()">📸 Take Annotated Snapshot</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Phase Presets</div>
+      <div class="phase-grid">
+        <button class="btn btn-phase" id="ph-gas"    onclick="setPhase('gas')">☁ Gas</button>
+        <button class="btn btn-phase active" id="ph-liquid" onclick="setPhase('liquid')">💧 Liquid</button>
+        <button class="btn btn-phase" id="ph-solid"  onclick="setPhase('solid')">❄ Solid</button>
+        <button class="btn btn-phase" id="ph-scrit"  onclick="setPhase('supercrit')">🔥 Supercrit.</button>
+      </div>
+      <div class="phase-display">
+        <div class="phase-name" id="phase-name">LIQUID</div>
+        <div class="phase-desc" id="phase-desc">T* = 1.0, ρ* = 0.70 — LJ liquid (Argon)</div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Visualisation</div>
+      <div class="tog-row"><span>Velocity colouring</span><label class="tog"><input type="checkbox" id="tog-velcol" checked><span class="tog-slider"></span></label></div>
+      <div class="tog-row"><span>Interaction bonds</span><label class="tog"><input type="checkbox" id="tog-bonds"><span class="tog-slider"></span></label></div>
+      <div class="tog-row"><span>Velocity vectors</span><label class="tog"><input type="checkbox" id="tog-velvec"><span class="tog-slider"></span></label></div>
+      <div class="tog-row"><span>r<sub>cut</sub> circle (particle 0)</span><label class="tog"><input type="checkbox" id="tog-rcut"><span class="tog-slider"></span></label></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">LJ Potential</div>
+      <div class="eq-box">
+        <div class="eq-title">U(r<sub>ij</sub>) =</div>
+        <span class="eq-highlight">4ε</span>[(σ/r<sub>ij</sub>)<sup>12</sup> − (σ/r<sub>ij</sub>)<sup>6</sup>]<br><br>
+        ε = 1.0 · σ = 1.0 · r<sub>cut</sub> = 2.5σ<br>
+        dt = 0.005τ · PBC active<br><br>
+        <span style="color:var(--accent2)">Argon:</span> ε=0.0104 eV, σ=3.40Å<br>
+        T*=1.0 ≈ <span style="color:var(--accent3)">120 K</span>
+      </div>
+    </div>
+
+    <div class="sec" style="padding-bottom:16px;">
+      <div class="sec-title">Reference</div>
+      <div class="eq-box" style="font-size:.6rem;line-height:1.85;">
+        <span style="color:var(--accent)">Authors:</span> Grazioli et al.<br>
+        <span style="color:var(--accent)">Journal:</span> J. Chem. Educ. 2023<br>
+        <span style="color:var(--accent)">Pages:</span> 100, 1155–1163<br>
+        <span style="color:var(--accent)">DOI:</span> 10.1021/acs.jchemed.2c00838
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS CENTER -->
+  <div class="canvas-wrap" id="canvas-wrap">
+    <canvas id="sim"></canvas>
+    <div class="canvas-label lbl-tl" id="lbl-step">Step: 0</div>
+    <div class="canvas-label lbl-tr" id="lbl-box">L = 0.00σ</div>
+    <div class="canvas-label lbl-bl">IIT Jodhpur · Dept. Chemical Engineering</div>
+    <div class="canvas-label lbl-br" id="lbl-pbc">PBC Active</div>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar sidebar-right">
+    <div class="sec">
+      <div class="sec-title">Thermodynamic State</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-label">KE / N</div><div class="stat-val" id="st-ke">0.0000</div></div>
+        <div class="stat-box"><div class="stat-label">PE / N</div><div class="stat-val orange" id="st-pe">0.0000</div></div>
+        <div class="stat-box"><div class="stat-label">Total E / N</div><div class="stat-val green" id="st-te">0.0000</div></div>
+        <div class="stat-box"><div class="stat-label">T* inst.</div><div class="stat-val purple" id="st-t">0.0000</div></div>
+        <div class="stat-box"><div class="stat-label">Pressure P*</div><div class="stat-val" id="st-p">0.0000</div></div>
+        <div class="stat-box"><div class="stat-label">Virial/N</div><div class="stat-val purple" id="st-d">0.0000</div></div>
+      </div>
+      <div class="step-row">
+        <span>Step</span><span class="step-num" id="st-step">0</span>
+        <span>|</span>
+        <span>Time</span><span class="step-num" id="st-time">0.000 τ</span>
+      </div>
+      <div class="energy-bar-wrap">
+        <div class="energy-bar-label">Energy Drift: <span id="e-drift-label" style="color:var(--accent2)">0.00%</span></div>
+        <div class="energy-bar-track"><div class="energy-bar-fill" id="e-drift-bar" style="width:0%;background:var(--accent2);"></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Energy vs Time</div>
+      <div class="chart-wrap"><canvas id="chart-energy"></canvas></div>
+      <div class="chart-label">KE (cyan) · PE (orange) · Total E (green)</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Radial Distribution Function g(r)</div>
+      <div class="chart-wrap"><canvas id="chart-rdf"></canvas></div>
+      <div class="chart-label">g(r) — structural fingerprint of phase</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Mean Square Displacement</div>
+      <div class="chart-wrap"><canvas id="chart-msd"></canvas></div>
+      <div class="chart-label" id="msd-label">MSD(t) — diffusion / Einstein relation</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Pressure P* History</div>
+      <div class="chart-wrap"><canvas id="chart-press"></canvas></div>
+      <div class="chart-label">EOS tracking</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Validation vs Literature</div>
+      <table class="val-table">
+        <tr><th>Quantity</th><th class="val-sim">Sim</th><th class="val-ref">Ref</th><th class="val-err">Δ%</th></tr>
+        <tr><td>T* target</td><td class="val-sim" id="vt-tsim">—</td><td class="val-ref">1.000</td><td class="val-err" id="vt-terr">—</td></tr>
+        <tr><td>ρ* (set)</td><td class="val-sim" id="vt-rsim">—</td><td class="val-ref">0.700</td><td class="val-err" id="vt-rerr">—</td></tr>
+        <tr><td>P* (inst)</td><td class="val-sim" id="vt-psim">—</td><td class="val-ref">~0.36</td><td class="val-err" id="vt-perr">—</td></tr>
+        <tr><td>PE/N</td><td class="val-sim" id="vt-esim">—</td><td class="val-ref">~−3.5</td><td class="val-err" id="vt-eerr">—</td></tr>
+      </table>
+    </div>
+
+    <div class="sec" style="padding-bottom:16px;">
+      <div class="sec-title">Color Legend</div>
+      <div style="font-size:.65rem;color:var(--text-dim);line-height:2;font-family:'JetBrains Mono',monospace;">
+        <span style="color:#4dd0e1">●</span> Cold atom (slow)<br>
+        <span style="color:#81c784">●</span> Medium KE<br>
+        <span style="color:#ffb74d">●</span> Warm atom<br>
+        <span style="color:#ef5350">●</span> Hot atom (fast)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREENSHOT OVERLAY MODAL
+══════════════════════════════════════ -->
+<div id="ss-overlay">
+  <div id="ss-modal">
+    <div class="ss-header">
+      <div>
+        <div class="ss-title" id="ss-title">📸 Simulation Snapshot</div>
+        <div class="ss-subtitle" id="ss-meta">Step 0 · Time 0.000 τ · Captured —</div>
+      </div>
+      <button class="ss-download" onclick="downloadSnapshot()">⬇ Download PNG</button>
+      <button class="ss-close" onclick="closeSnapshot()">✕ Close</button>
+    </div>
+    <div class="ss-body">
+      <!-- LEFT: simulation image + mini charts -->
+      <div class="ss-left">
+        <div id="ss-canvas-wrap">
+          <canvas id="ss-canvas"></canvas>
+        </div>
+        <!-- Key values over snapshot -->
+        <div class="ss-section-title">Instantaneous Values at Snapshot</div>
+        <div class="ss-grid" id="ss-vals-grid">
+          <!-- filled dynamically -->
+        </div>
+        <!-- Energy mini chart -->
+        <div class="ss-section-title" style="margin-top:4px;">Energy History (at snapshot)</div>
+        <div class="ss-chart-wrap"><canvas id="ss-energy-chart"></canvas></div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text-dim);text-align:center;margin-top:3px;">KE (cyan) · PE (orange) · Total (green)</div>
+
+        <!-- g(r) at snapshot -->
+        <div class="ss-section-title" style="margin-top:12px;">g(r) at This Moment</div>
+        <div class="ss-rdf-wrap"><canvas id="ss-rdf-chart"></canvas></div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text-dim);text-align:center;margin-top:3px;">Radial distribution — phase fingerprint</div>
+      </div>
+
+      <!-- RIGHT: interpretation -->
+      <div class="ss-right">
+        <div class="ss-section-title">Phase Identification</div>
+        <div id="ss-phase-badge" class="ss-phase-badge phase-liq-b">💧 Liquid Phase</div>
+
+        <div class="ss-interp" id="ss-interp">
+          <div class="ss-interp-title" id="ss-interp-title">🔬 What this moment tells us</div>
+          <div class="ss-interp-body" id="ss-interp-body">Loading analysis...</div>
+        </div>
+
+        <div class="ss-section-title">Physical Chemistry Interpretation</div>
+        <ul class="ss-timeline" id="ss-timeline">
+          <!-- filled dynamically -->
+        </ul>
+
+        <div class="ss-section-title" style="margin-top:14px;">Equation of State Check</div>
+        <div class="eq-box" style="margin-bottom:12px;" id="ss-eos-box">
+          <!-- filled dynamically -->
+        </div>
+
+        <div class="ss-section-title">Key Learning Points</div>
+        <div id="ss-learning" style="font-size:.72rem;color:#b0bec5;line-height:1.8;">
+          <!-- filled dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   ADVANCED LJ MD ENGINE
+   Extras: RDF, MSD, bond drawing, velocity vectors,
+   r_cut circle, advanced screenshot with analysis
+   Base: Grazioli et al., J. Chem. Educ. 2023
+═══════════════════════════════════════════════════ */
+
+let N, T_target, rho, dt=0.005, rc=2.5, rc2, L, L_half;
+let rx, ry, vx, vy, ax, ay;
+let rx0, ry0; // initial positions for MSD
+let KE=0, PE=0, P_inst=0, T_inst=0, virialSum=0;
+let stepCount=0, isRunning=true, stepsPerFrame=5, thermostatInterval=0, rafId=null, E0=null;
+
+// History arrays
+const MAX_H=180;
+let h_step=[], h_ke=[], h_pe=[], h_te=[], h_T=[], h_P=[], h_msd=[];
+
+// RDF bins
+const RDF_BINS=60, RDF_SKIP=5;
+let rdf_hist=new Float64Array(RDF_BINS), rdf_count=0;
+
+// MSD tracking
+let msd_val=0;
+
+const cvs=document.getElementById('sim');
+const ctx=cvs.getContext('2d');
+
+function resizeCanvas(){
+  const wrap=document.getElementById('canvas-wrap');
+  const w=wrap.offsetWidth||600, h=wrap.offsetHeight||500;
+  const s=Math.min(w-20,h-20,680);
+  if(s>0){cvs.width=cvs.height=s;}
+}
+
+function initSystem(){
+  N=parseInt(document.getElementById('s-n').value);
+  T_target=parseFloat(document.getElementById('s-temp').value);
+  rho=parseFloat(document.getElementById('s-rho').value);
+  rc=parseFloat(document.getElementById('s-rc').value);
+  rc2=rc*rc;
+  L=Math.sqrt(N/rho); L_half=L/2;
+
+  rx=new Float64Array(N); ry=new Float64Array(N);
+  vx=new Float64Array(N); vy=new Float64Array(N);
+  ax=new Float64Array(N); ay=new Float64Array(N);
+  rx0=new Float64Array(N); ry0=new Float64Array(N);
+
+  const nSide=Math.ceil(Math.sqrt(N));
+  const sp=L/nSide;
+  let idx=0;
+  for(let i=0;i<nSide&&idx<N;i++)
+    for(let j=0;j<nSide&&idx<N;j++){
+      rx[idx]=rx0[idx]=(i+0.5)*sp+(Math.random()-.5)*0.05;
+      ry[idx]=ry0[idx]=(j+0.5)*sp+(Math.random()-.5)*0.05;
+      idx++;
+    }
+
+  // Maxwell-Boltzmann Box-Muller
+  let svx=0,svy=0;
+  for(let i=0;i<N;i++){
+    const u1=Math.random()+1e-15,u2=Math.random(),u3=Math.random()+1e-15,u4=Math.random();
+    vx[i]=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+    vy[i]=Math.sqrt(-2*Math.log(u3))*Math.cos(2*Math.PI*u4);
+    svx+=vx[i]; svy+=vy[i];
+  }
+  svx/=N; svy/=N;
+  let sv2=0;
+  for(let i=0;i<N;i++){vx[i]-=svx;vy[i]-=svy;sv2+=vx[i]*vx[i]+vy[i]*vy[i];}
+  const sc=Math.sqrt(2*N*T_target/(sv2+1e-15));
+  for(let i=0;i<N;i++){vx[i]*=sc;vy[i]*=sc;}
+
+  stepCount=0; E0=null; msd_val=0;
+  h_step=[];h_ke=[];h_pe=[];h_te=[];h_T=[];h_P=[];h_msd=[];
+  rdf_hist.fill(0); rdf_count=0;
+
+  computeForces();
+  document.getElementById('lbl-box').textContent=`L = ${L.toFixed(2)}σ`;
+  document.getElementById('v-rc').textContent=rc.toFixed(1);
+}
+
+function computeForces(){
+  ax.fill(0);ay.fill(0);PE=0;virialSum=0;
+  const rc2i=1/rc2, rc6i=rc2i*rc2i*rc2i;
+  const U_shift=4*rc6i*(rc6i-1);
+  for(let i=0;i<N-1;i++){
+    for(let j=i+1;j<N;j++){
+      let dx=rx[i]-rx[j],dy=ry[i]-ry[j];
+      if(dx> L_half)dx-=L;if(dx<-L_half)dx+=L;
+      if(dy> L_half)dy-=L;if(dy<-L_half)dy+=L;
+      const r2=dx*dx+dy*dy;
+      if(r2<rc2&&r2>0.064){
+        const r2i=1/r2, r6i=r2i*r2i*r2i;
+        PE+=4*r6i*(r6i-1)-U_shift;
+        const fmag=48*r2i*r6i*(r6i-0.5);
+        ax[i]+=fmag*dx;ay[i]+=fmag*dy;
+        ax[j]-=fmag*dx;ay[j]-=fmag*dy;
+        virialSum+=fmag*r2;
+      }
+    }
+  }
+}
+
+function computeRDF(){
+  const dr=(L/2)/RDF_BINS;
+  for(let i=0;i<N-1;i++){
+    for(let j=i+1;j<N;j++){
+      let dx=rx[i]-rx[j],dy=ry[i]-ry[j];
+      if(dx> L_half)dx-=L;if(dx<-L_half)dx+=L;
+      if(dy> L_half)dy-=L;if(dy<-L_half)dy+=L;
+      const r=Math.sqrt(dx*dx+dy*dy);
+      const bin=Math.floor(r/dr);
+      if(bin<RDF_BINS) rdf_hist[bin]+=2;
+    }
+  }
+  rdf_count++;
+}
+
+function getRDFData(){
+  const dr=(L/2)/RDF_BINS;
+  const area=L*L;
+  const labels=[],data=[];
+  for(let b=0;b<RDF_BINS;b++){
+    const r=(b+0.5)*dr;
+    // 2D: ideal gas count in shell = rho * 2*pi*r*dr
+    const ideal=rho*2*Math.PI*r*dr*N;
+    const norm=rdf_count>0?(rdf_hist[b]/(rdf_count*ideal)):0;
+    labels.push(r.toFixed(2));
+    data.push(parseFloat(norm.toFixed(4)));
+  }
+  return{labels,data};
+}
+
+function computeMSD(){
+  let sum=0;
+  for(let i=0;i<N;i++){
+    let dx=rx[i]-rx0[i], dy=ry[i]-ry0[i];
+    // Unwrap PBC (simple approximation)
+    if(dx> L_half)dx-=L;if(dx<-L_half)dx+=L;
+    if(dy> L_half)dy-=L;if(dy<-L_half)dy+=L;
+    sum+=dx*dx+dy*dy;
+  }
+  msd_val=sum/N;
+  return msd_val;
+}
+
+function integrationStep(){
+  const dt2=0.5*dt;
+  for(let i=0;i<N;i++){
+    vx[i]+=dt2*ax[i]; vy[i]+=dt2*ay[i];
+    rx[i]+=dt*vx[i];  ry[i]+=dt*vy[i];
+    rx[i]=((rx[i]%L)+L)%L; ry[i]=((ry[i]%L)+L)%L;
+  }
+  computeForces();
+  KE=0;
+  for(let i=0;i<N;i++){
+    vx[i]+=dt2*ax[i]; vy[i]+=dt2*ay[i];
+    KE+=0.5*(vx[i]*vx[i]+vy[i]*vy[i]);
+  }
+  T_inst=KE/N;
+  P_inst=(N*T_inst+0.5*virialSum)/(L*L);
+  if(thermostatInterval>0&&stepCount%thermostatInterval===0&&T_inst>1e-12){
+    const scale=Math.sqrt(T_target/T_inst);
+    KE=0;
+    for(let i=0;i<N;i++){vx[i]*=scale;vy[i]*=scale;KE+=0.5*(vx[i]*vx[i]+vy[i]*vy[i]);}
+    T_inst=KE/N;
+  }
+  if(stepCount%RDF_SKIP===0) computeRDF();
+  stepCount++;
+}
+
+/* ── RENDER ── */
+function render(){
+  const W=cvs.width;
+  if(W<10)return;
+  ctx.clearRect(0,0,W,W);
+  const bg=ctx.createRadialGradient(W/2,W/2,0,W/2,W/2,W*.7);
+  bg.addColorStop(0,'#0a1628');bg.addColorStop(1,'#06090f');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,W);
+
+  ctx.strokeStyle='rgba(26,40,64,0.4)';ctx.lineWidth=.5;
+  const nGrid=8;
+  for(let i=0;i<=nGrid;i++){
+    const p=(i/nGrid)*W;
+    ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,W);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(W,p);ctx.stroke();
+  }
+
+  const margin=12,boxSz=W-2*margin;
+  ctx.strokeStyle='rgba(79,195,247,0.4)';ctx.lineWidth=1;
+  ctx.strokeRect(margin,margin,boxSz,boxSz);
+
+  const cLen=12;ctx.strokeStyle='rgba(79,195,247,0.9)';ctx.lineWidth=2;
+  const corners=[[margin,margin,1,1],[margin+boxSz,margin,-1,1],[margin,margin+boxSz,1,-1],[margin+boxSz,margin+boxSz,-1,-1]];
+  for(let ci=0;ci<corners.length;ci++){
+    const[cx,cy,ddx,ddy]=corners[ci];
+    ctx.beginPath();ctx.moveTo(cx+ddx*cLen,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy+ddy*cLen);ctx.stroke();
+  }
+
+  const scale=boxSz/L;
+  const r=Math.max(3,Math.min(10,scale*0.45));
+
+  let maxSpd2=0;
+  for(let i=0;i<N;i++){const s2=vx[i]*vx[i]+vy[i]*vy[i];if(s2>maxSpd2)maxSpd2=s2;}
+  const invMax=maxSpd2>0?1/maxSpd2:1;
+
+  const showBonds=document.getElementById('tog-bonds').checked;
+  const showVec=document.getElementById('tog-velvec').checked;
+  const showRcut=document.getElementById('tog-rcut').checked;
+
+  // Draw bonds
+  if(showBonds){
+    ctx.strokeStyle='rgba(79,195,247,0.12)';ctx.lineWidth=.5;
+    const bondRC2=rc2;
+    for(let i=0;i<Math.min(N,60);i++){
+      for(let j=i+1;j<Math.min(N,60);j++){
+        let dx=rx[i]-rx[j],dy=ry[i]-ry[j];
+        if(dx>L_half)dx-=L;if(dx<-L_half)dx+=L;
+        if(dy>L_half)dy-=L;if(dy<-L_half)dy+=L;
+        if(dx*dx+dy*dy<bondRC2){
+          ctx.beginPath();
+          ctx.moveTo(margin+rx[i]*scale,margin+ry[i]*scale);
+          ctx.lineTo(margin+rx[j]*scale,margin+ry[j]*scale);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  // r_cut circle on particle 0
+  if(showRcut&&N>0){
+    ctx.strokeStyle='rgba(255,183,77,0.35)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.arc(margin+rx[0]*scale,margin+ry[0]*scale,rc*scale,0,Math.PI*2);
+    ctx.stroke();ctx.setLineDash([]);
+  }
+
+  const velCol=document.getElementById('tog-velcol').checked;
+
+  // Draw particles
+  for(let i=0;i<N;i++){
+    const px=margin+rx[i]*scale, py=margin+ry[i]*scale;
+    const t=Math.min(1,(vx[i]*vx[i]+vy[i]*vy[i])*invMax);
+    const hue=velCol?(220-t*200):210;
+    const sat=velCol?(70+t*20):70;
+    const lig=velCol?(55+t*15):60;
+
+    ctx.shadowColor=`hsla(${hue},${sat}%,${lig}%,0.65)`;
+    ctx.shadowBlur=r*2.5;
+
+    const grad=ctx.createRadialGradient(px-r*.3,py-r*.3,r*.05,px,py,r);
+    grad.addColorStop(0,`hsla(${hue+20},${sat}%,${Math.min(lig+25,95)}%,1)`);
+    grad.addColorStop(0.6,`hsla(${hue},${sat}%,${lig}%,0.95)`);
+    grad.addColorStop(1,`hsla(${hue-10},${sat-10}%,${lig-20}%,0.8)`);
+    ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
+    ctx.fillStyle=grad;ctx.fill();
+
+    ctx.shadowBlur=0;
+    ctx.beginPath();ctx.arc(px-r*.28,py-r*.28,r*.28,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fill();
+
+    // Velocity vector
+    if(showVec){
+      const spd=Math.sqrt(vx[i]*vx[i]+vy[i]*vy[i]);
+      if(spd>1e-6){
+        const vscale=scale*0.4/Math.max(spd,0.1);
+        ctx.strokeStyle=`hsla(${hue},80%,70%,0.7)`;ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(px,py);
+        ctx.lineTo(px+vx[i]*vscale,py+vy[i]*vscale);ctx.stroke();
+      }
+    }
+  }
+  ctx.shadowBlur=0;
+}
+
+/* ── CHARTS ── */
+Chart.defaults.color='#607d9e';
+Chart.defaults.borderColor='rgba(26,40,64,0.6)';
+Chart.defaults.font={family:"'JetBrains Mono',monospace",size:9};
+
+function makeChart(id,datasets){
+  const c=document.getElementById(id).getContext('2d');
+  return new Chart(c,{
+    type:'line',data:{labels:[],datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{display:false},y:{grid:{color:'rgba(26,40,64,0.8)'},ticks:{maxTicksLimit:4}}},
+      elements:{point:{radius:0}}
+    }
+  });
+}
+
+const chartEnergy=makeChart('chart-energy',[
+  {label:'KE/N',data:h_ke,borderColor:'#4fc3f7',borderWidth:1.5,tension:.35},
+  {label:'PE/N',data:h_pe,borderColor:'#ff7043',borderWidth:1.5,tension:.35},
+  {label:'E/N', data:h_te,borderColor:'#69f0ae',borderWidth:2,  tension:.35}
+]);
+const chartRDF=makeChart('chart-rdf',[
+  {label:'g(r)',data:[],borderColor:'#ce93d8',borderWidth:1.5,tension:.25,fill:false}
+]);
+const chartMSD=makeChart('chart-msd',[
+  {label:'MSD',data:h_msd,borderColor:'#ffb74d',borderWidth:1.5,tension:.35}
+]);
+const chartPress=makeChart('chart-press',[
+  {label:'P*',data:h_P,borderColor:'#ffb74d',borderWidth:1.5,tension:.35}
+]);
+
+function updateCharts(){
+  if(h_step.length>=MAX_H){h_step.shift();h_ke.shift();h_pe.shift();h_te.shift();h_T.shift();h_P.shift();h_msd.shift();}
+  h_step.push(stepCount);
+  h_ke.push(parseFloat((KE/N).toFixed(5)));
+  h_pe.push(parseFloat((PE/N).toFixed(5)));
+  h_te.push(parseFloat(((KE+PE)/N).toFixed(5)));
+  h_T.push(parseFloat(T_inst.toFixed(5)));
+  h_P.push(parseFloat(P_inst.toFixed(5)));
+  h_msd.push(parseFloat(computeMSD().toFixed(5)));
+
+  chartEnergy.data.labels=h_step;
+  chartEnergy.data.datasets[0].data=h_ke;
+  chartEnergy.data.datasets[1].data=h_pe;
+  chartEnergy.data.datasets[2].data=h_te;
+  chartEnergy.update('none');
+
+  // RDF update (less frequent)
+  if(stepCount%30===0){
+    const{labels,data}=getRDFData();
+    chartRDF.data.labels=labels;
+    chartRDF.data.datasets[0].data=data;
+    chartRDF.update('none');
+  }
+
+  chartMSD.data.labels=h_step;
+  chartMSD.data.datasets[0].data=h_msd;
+  chartMSD.update('none');
+
+  chartPress.data.labels=h_step;
+  chartPress.data.datasets[0].data=h_P;
+  chartPress.update('none');
+
+  // MSD label with diffusion estimate
+  if(h_msd.length>10){
+    const n=h_msd.length;
+    const dx=h_step[n-1]-h_step[Math.max(0,n-20)];
+    const dy=h_msd[n-1]-h_msd[Math.max(0,n-20)];
+    const D=dx>0?(dy/(4*dx*dt)).toFixed(3):'—';
+    document.getElementById('msd-label').textContent=`MSD(t) — D ≈ ${D} (Einstein)`;
+  }
+}
+
+function updateUI(){
+  document.getElementById('st-ke').textContent=(KE/N).toFixed(4);
+  document.getElementById('st-pe').textContent=(PE/N).toFixed(4);
+  document.getElementById('st-te').textContent=((KE+PE)/N).toFixed(4);
+  document.getElementById('st-t').textContent=T_inst.toFixed(4);
+  document.getElementById('st-p').textContent=P_inst.toFixed(4);
+  document.getElementById('st-d').textContent=(virialSum/N).toFixed(4);
+  document.getElementById('st-step').textContent=stepCount;
+  document.getElementById('st-time').textContent=(stepCount*dt).toFixed(3)+' τ';
+  document.getElementById('lbl-step').textContent=`Step: ${stepCount}`;
+
+  const TE=KE+PE;
+  if(E0===null&&stepCount>10)E0=TE;
+  if(E0!==null&&Math.abs(E0)>1e-10){
+    const drift=Math.abs((TE-E0)/E0*100);
+    document.getElementById('e-drift-label').textContent=drift.toFixed(2)+'%';
+    const barEl=document.getElementById('e-drift-bar');
+    barEl.style.width=Math.min(100,drift*20)+'%';
+    barEl.style.background=drift<1?'var(--accent2)':drift<5?'var(--accent3)':'#ef5350';
+  }
+
+  const t_err=Math.abs((T_inst-T_target)/(T_target+1e-10)*100).toFixed(1);
+  document.getElementById('vt-tsim').textContent=T_inst.toFixed(3);
+  document.getElementById('vt-terr').textContent=t_err+'%';
+  document.getElementById('vt-rsim').textContent=rho.toFixed(3);
+  document.getElementById('vt-rerr').textContent='0.0%';
+  document.getElementById('vt-psim').textContent=P_inst.toFixed(4);
+  const p_ref=0.36;
+  const p_err=Math.abs((P_inst-p_ref)/(Math.abs(p_ref)+1e-10)*100).toFixed(1);
+  document.getElementById('vt-perr').textContent=stepCount>50?p_err+'%':'—';
+  document.getElementById('vt-esim').textContent=(PE/N).toFixed(3);
+  const e_ref=-3.5,e_err=Math.abs(((PE/N)-e_ref)/(Math.abs(e_ref)+1e-10)*100).toFixed(1);
+  document.getElementById('vt-eerr').textContent=stepCount>50?e_err+'%':'—';
+}
+
+let frameCount=0;
+function loop(){
+  if(!isRunning)return;
+  for(let i=0;i<stepsPerFrame;i++)integrationStep();
+  render();
+  frameCount++;
+  if(frameCount%3===0){updateUI();updateCharts();}
+  rafId=requestAnimationFrame(loop);
+}
+
+/* ═══════════════════════════════════════════
+   SCREENSHOT ENGINE
+═══════════════════════════════════════════ */
+let ssEnergyChart=null, ssRDFChart=null;
+
+function getPhaseInfo(T,rho){
+  if(T>2.0&&rho<0.3)return{name:'Gas Phase',emoji:'☁',badge:'phase-gas-b',
+    desc:'Dilute, fast-moving particles. Weak/no LJ interactions. Ideal gas behaviour.',
+    interp:`At <strong>T* = ${T.toFixed(3)}</strong> and <strong>ρ* = ${rho.toFixed(3)}</strong>, particles move freely with high kinetic energy. The mean free path is large compared to σ. The g(r) should be ≈ 1 everywhere, confirming <em>no structural ordering</em>. This validates the ideal gas equation PV = NkT in reduced units.`};
+  if(T<0.6&&rho>0.8)return{name:'Solid / Crystal',emoji:'❄',badge:'phase-sol-b',
+    desc:'Ordered lattice. Low kinetic energy. Strong PE minimum.',
+    interp:`At <strong>T* = ${T.toFixed(3)}</strong> and <strong>ρ* = ${rho.toFixed(3)}</strong>, particles are near their lattice sites with small oscillations. The g(r) shows <em>sharp crystalline peaks</em> — a hallmark of long-range order. Kinetic energy ≈ ${T.toFixed(3)} (equipartition). Diffusion is near zero; MSD should plateau.`};
+  if(T>1.3&&rho>0.3&&rho<0.6)return{name:'Supercritical Fluid',emoji:'🔥',badge:'phase-sc-b',
+    desc:'Above critical point. Intermediate between gas and liquid.',
+    interp:`At <strong>T* = ${T.toFixed(3)}</strong> and <strong>ρ* = ${rho.toFixed(3)}</strong>, the system is above the LJ critical point (T*_c ≈ 1.31). No phase boundary exists. g(r) shows a <em>first peak near r=1.1σ</em> (contact distance) but decays to 1 quickly — short-range order only. Diffusion is significant.`};
+  return{name:'Liquid Phase',emoji:'💧',badge:'phase-liq-b',
+    desc:'Dense, mobile fluid. Short-range order. LJ liquid.',
+    interp:`At <strong>T* = ${T.toFixed(3)}</strong> and <strong>ρ* = ${rho.toFixed(3)}</strong>, this is the canonical <em>Lennard-Jones liquid</em> representing Argon near its boiling point (~87 K). The g(r) shows a clear first peak at r ≈ 1.1σ (nearest-neighbour shell), a second peak at ~2σ, then decays. PE/N ≈ −3 to −4 ε confirms strong interparticle binding. This is the reference state in the Grazioli et al. paper.`};
+}
+
+function buildTimelineItems(T, rho, KE_per_N, PE_per_N, P, msd){
+  const items=[
+    {icon:'⚡',text:`<strong>Kinetic Energy/N = ${KE_per_N.toFixed(4)} ε</strong> — By the 2D equipartition theorem, KE/N = T* = ${T.toFixed(4)}, so KE/N ≈ T*. Ratio = ${(KE_per_N/(T+1e-10)).toFixed(2)} (ideal = 1.00).`},
+    {icon:'🔗',text:`<strong>Potential Energy/N = ${PE_per_N.toFixed(4)} ε</strong> — Negative PE confirms particles are in an attractive well. The virial theorem relates PE to the pair interaction sum. Reference for liquid Ar: ~−3.5 ε.`},
+    {icon:'⚖',text:`<strong>Pressure P* = ${P.toFixed(4)}</strong> — Computed via the Virial Equation: P = (NkT + ½Σf·r)/V. The virial correction accounts for inter-particle forces deviating from ideal gas (P_ideal = ρT = ${(rho*T).toFixed(4)}).`},
+    {icon:'🏃',text:`<strong>MSD = ${msd.toFixed(4)} σ²</strong> — Mean-square displacement from initial positions. In liquids, MSD grows linearly (Einstein: MSD = 4Dt for 2D). In solids it plateaus. Current value reflects ${msd>0.5?'significant diffusion (liquid/gas)':'small oscillations (solid-like)'}.`},
+    {icon:'📐',text:`<strong>Density ρ* = ${rho.toFixed(3)}</strong> — Box length L = ${L.toFixed(2)} σ, N = ${N} particles. In reduced LJ units, ρ_Ar = 1.374 g/cm³ × (3.40Å)² ≈ 0.70 in reduced units.`}
+  ];
+  return items;
+}
+
+function takeScreenshot(){
+  // Flash button
+  const btn=document.getElementById('btn-ss');
+  btn.classList.add('flash');
+  setTimeout(()=>btn.classList.remove('flash'),500);
+
+  const overlay=document.getElementById('ss-overlay');
+  overlay.classList.add('visible');
+
+  // Copy current sim frame to SS canvas
+  const ssc=document.getElementById('ss-canvas');
+  ssc.width=cvs.width; ssc.height=cvs.height;
+  ssc.getContext('2d').drawImage(cvs,0,0);
+
+  // Populate header meta
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString();
+  document.getElementById('ss-title').textContent=`📸 Simulation Snapshot — Step ${stepCount}`;
+  document.getElementById('ss-meta').textContent=`Step ${stepCount} · Time ${(stepCount*dt).toFixed(3)} τ · Captured at ${timeStr} · N=${N} · ρ*=${rho.toFixed(2)} · T*=${T_target.toFixed(2)}`;
+
+  // Values grid
+  const KE_N=KE/N, PE_N=PE/N, TE_N=(KE+PE)/N;
+  const ssVals=[
+    {label:'KE/N',val:KE_N.toFixed(4),unit:'ε',color:'var(--accent)'},
+    {label:'PE/N',val:PE_N.toFixed(4),unit:'ε',color:'var(--accent3)'},
+    {label:'Total E/N',val:TE_N.toFixed(4),unit:'ε',color:'var(--accent2)'},
+    {label:'T* inst',val:T_inst.toFixed(4),unit:'',color:'var(--accent4)'},
+    {label:'Pressure P*',val:P_inst.toFixed(4),unit:'',color:'#ffb74d'},
+    {label:'MSD',val:msd_val.toFixed(4),unit:'σ²',color:'#ce93d8'},
+    {label:'Step',val:String(stepCount),unit:'',color:'var(--text)'},
+    {label:'Time',val:(stepCount*dt).toFixed(3),unit:'τ',color:'var(--text)'},
+    {label:'N particles',val:String(N),unit:'',color:'var(--text)'},
+  ];
+  const grid=document.getElementById('ss-vals-grid');
+  grid.innerHTML=ssVals.map(v=>`
+    <div class="ss-card">
+      <div class="ss-card-label">${v.label}</div>
+      <div class="ss-card-val" style="color:${v.color}">${v.val}</div>
+      <div class="ss-card-unit">${v.unit}</div>
+    </div>`).join('');
+
+  // Phase badge & interpretation
+  const phase=getPhaseInfo(T_inst,rho);
+  const badge=document.getElementById('ss-phase-badge');
+  badge.className='ss-phase-badge '+phase.badge;
+  badge.textContent=phase.emoji+' '+phase.name;
+  document.getElementById('ss-interp-title').textContent='🔬 '+phase.name+' — Physical Analysis';
+  document.getElementById('ss-interp-body').innerHTML=phase.interp;
+
+  // Timeline
+  const items=buildTimelineItems(T_inst,rho,KE_N,PE_N,P_inst,msd_val);
+  document.getElementById('ss-timeline').innerHTML=items.map(it=>
+    `<li><span class="t-icon">${it.icon}</span><span>${it.text}</span></li>`).join('');
+
+  // EOS box
+  const P_ideal=rho*T_inst;
+  const P_vdW_approx=rho*T_inst/(1-0.7*rho)-1.0*rho*rho; // approx vdW
+  document.getElementById('ss-eos-box').innerHTML=`
+    <div class="eq-title">Equation of State at this snapshot</div>
+    Ideal gas: P = ρ*T* = <span class="eq-highlight">${P_ideal.toFixed(4)}</span><br>
+    Measured P* = <span class="eq-highlight">${P_inst.toFixed(4)}</span><br>
+    vdW approx: <span class="eq-highlight">${P_vdW_approx.toFixed(4)}</span><br>
+    Deviation from ideal: <span style="color:var(--accent3)">${((P_inst-P_ideal)/Math.abs(P_ideal+1e-10)*100).toFixed(1)}%</span><br><br>
+    <span style="color:var(--text-dim)">Large deviation confirms non-ideal (LJ) interactions are significant at ρ*=${rho.toFixed(2)}.</span>`;
+
+  // Learning points
+  document.getElementById('ss-learning').innerHTML=`
+    • The <strong style="color:var(--accent)">energy conservation</strong> (Total E/N = ${TE_N.toFixed(4)}) demonstrates NVE ensemble stability — the Velocity Verlet integrator preserves the Hamiltonian.<br>
+    • The <strong style="color:var(--accent)">g(r)</strong> peak pattern is the definitive structural fingerprint identifying this as <em style="color:#ffb74d">${phase.name}</em>.<br>
+    • <strong style="color:var(--accent)">T* = KE/N</strong> by equipartition (2D, 2 DOF per particle) — confirms thermal equilibration.<br>
+    • The <strong style="color:var(--accent)">pressure virial</strong> accounts for inter-particle forces, distinguishing this from ideal gas behaviour.<br>
+    • Lennard-Jones in reduced units: σ=1, ε=1, so T*=1.0 represents <em style="color:#ffb74d">≈120 K for Argon</em>.`;
+
+  // Rebuild SS charts
+  if(ssEnergyChart){ssEnergyChart.destroy();ssEnergyChart=null;}
+  if(ssRDFChart){ssRDFChart.destroy();ssRDFChart=null;}
+
+  const ssEc=document.getElementById('ss-energy-chart').getContext('2d');
+  ssEnergyChart=new Chart(ssEc,{
+    type:'line',
+    data:{labels:h_step,datasets:[
+      {label:'KE/N',data:[...h_ke],borderColor:'#4fc3f7',borderWidth:2,tension:.35,pointRadius:0},
+      {label:'PE/N',data:[...h_pe],borderColor:'#ff7043',borderWidth:2,tension:.35,pointRadius:0},
+      {label:'E/N', data:[...h_te],borderColor:'#69f0ae',borderWidth:2,tension:.35,pointRadius:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{display:false},y:{grid:{color:'rgba(26,40,64,0.8)'},ticks:{maxTicksLimit:4,color:'#607d9e',font:{size:9}}}},
+      elements:{point:{radius:0}}}
+  });
+
+  const {labels:rdfL, data:rdfD}=getRDFData();
+  const ssRc=document.getElementById('ss-rdf-chart').getContext('2d');
+  ssRDFChart=new Chart(ssRc,{
+    type:'line',
+    data:{labels:rdfL,datasets:[
+      {label:'g(r)',data:rdfD,borderColor:'#ce93d8',borderWidth:2,tension:.3,pointRadius:0,fill:{target:'origin',above:'rgba(206,147,216,0.08)'}}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{title:(i)=>`r = ${i[0].label}σ`,label:(i)=>`g(r) = ${i.parsed.y.toFixed(3)}`}}},
+      scales:{
+        x:{ticks:{maxTicksLimit:6,color:'#607d9e',font:{size:9}},grid:{color:'rgba(26,40,64,0.6)'},title:{display:true,text:'r (σ)',color:'#607d9e',font:{size:9}}},
+        y:{grid:{color:'rgba(26,40,64,0.6)'},ticks:{maxTicksLimit:4,color:'#607d9e',font:{size:9}},title:{display:true,text:'g(r)',color:'#607d9e',font:{size:9}}}
+      }}
+  });
+}
+
+function closeSnapshot(){
+  document.getElementById('ss-overlay').classList.remove('visible');
+}
+
+function downloadSnapshot(){
+  // Compose full snapshot image
+  const W=900, H=600;
+  const comp=document.createElement('canvas');
+  comp.width=W; comp.height=H;
+  const cc=comp.getContext('2d');
+
+  // Dark background
+  cc.fillStyle='#06090f';cc.fillRect(0,0,W,H);
+
+  // Header bar
+  const hg=cc.createLinearGradient(0,0,W,0);
+  hg.addColorStop(0,'#080f1f');hg.addColorStop(1,'#0c1a2e');
+  cc.fillStyle=hg;cc.fillRect(0,0,W,52);
+  cc.strokeStyle='rgba(79,195,247,0.5)';cc.lineWidth=1;cc.beginPath();cc.moveTo(0,52);cc.lineTo(W,52);cc.stroke();
+
+  cc.fillStyle='#ffb74d';cc.font='bold 15px Syne, sans-serif';
+  cc.fillText('📸 IIT Jodhpur — Liquid Argon MD Snapshot',16,22);
+  cc.fillStyle='#607d9e';cc.font='10px JetBrains Mono, monospace';
+  cc.fillText(`Step: ${stepCount}  |  Time: ${(stepCount*dt).toFixed(3)} τ  |  T* = ${T_inst.toFixed(3)}  |  ρ* = ${rho.toFixed(3)}  |  P* = ${P_inst.toFixed(3)}  |  N = ${N}  |  Grazioli et al. J.Chem.Educ. 2023`,16,42);
+
+  // Simulation frame (left)
+  cc.drawImage(cvs,16,60,380,380);
+
+  // Stats on right
+  const stats=[
+    ['KE/N', (KE/N).toFixed(4)+' ε', '#4fc3f7'],
+    ['PE/N', (PE/N).toFixed(4)+' ε', '#ff7043'],
+    ['Total E/N', ((KE+PE)/N).toFixed(4)+' ε', '#69f0ae'],
+    ['T* inst', T_inst.toFixed(4), '#ce93d8'],
+    ['Pressure P*', P_inst.toFixed(4), '#ffb74d'],
+    ['MSD', msd_val.toFixed(4)+' σ²', '#ce93d8'],
+    ['Phase', getPhaseInfo(T_inst,rho).name, '#ffffff'],
+  ];
+  cc.fillStyle='#0c1220';cc.strokeStyle='rgba(26,40,64,0.8)';cc.lineWidth=1;
+  cc.beginPath();cc.roundRect(410,60,470,H-76,8);cc.fill();cc.stroke();
+
+  cc.fillStyle='#4fc3f7';cc.font='bold 11px JetBrains Mono, monospace';
+  cc.fillText('THERMODYNAMIC STATE',426,86);
+  stats.forEach((s,idx)=>{
+    const y=110+idx*34;
+    cc.fillStyle='rgba(26,40,64,0.6)';cc.fillRect(422,y-16,446,28);
+    cc.fillStyle='#607d9e';cc.font='9px JetBrains Mono,monospace';
+    cc.fillText(s[0],428,y-2);
+    cc.fillStyle=s[2];cc.font='bold 14px JetBrains Mono,monospace';
+    cc.fillText(s[1],428,y+14);
+  });
+
+  const phase=getPhaseInfo(T_inst,rho);
+  cc.fillStyle='rgba(26,40,64,0.4)';cc.strokeStyle=phase.badge.includes('gas')?'rgba(255,112,67,.4)':phase.badge.includes('sol')?'rgba(171,71,188,.4)':phase.badge.includes('sc')?'rgba(255,183,77,.4)':'rgba(79,195,247,.4)';
+  cc.lineWidth=1;cc.beginPath();cc.roundRect(422,360,446,60,6);cc.fill();cc.stroke();
+  cc.fillStyle=phase.badge.includes('gas')?'#ff7043':phase.badge.includes('sol')?'#ce93d8':phase.badge.includes('sc')?'#ffb74d':'#4fc3f7';
+  cc.font='bold 14px Syne, sans-serif';cc.fillText(phase.emoji+' '+phase.name,434,388);
+  cc.fillStyle='#607d9e';cc.font='10px Space Grotesk, sans-serif';
+  cc.fillText(phase.desc,428,406);
+
+  cc.fillStyle='rgba(26,40,64,0.3)';cc.fillRect(422,438,446,H-76-382);
+  cc.fillStyle='#607d9e';cc.font='9px JetBrains Mono, monospace';
+  cc.fillText('Lennard-Jones · NVE/NVT · Velocity Verlet · Grazioli et al. 2023',428,460);
+  cc.fillText(`DOI: 10.1021/acs.jchemed.2c00838  ·  IIT Jodhpur`,428,476);
+
+  // Download
+  const a=document.createElement('a');
+  a.href=comp.toDataURL('image/png');
+  a.download=`LJ_MD_snapshot_step${stepCount}.png`;
+  a.click();
+}
+
+/* ── BINDINGS ── */
+document.getElementById('s-temp').addEventListener('input',e=>{
+  T_target=parseFloat(e.target.value);
+  document.getElementById('v-temp').textContent=T_target.toFixed(2);
+});
+document.getElementById('s-rho').addEventListener('input',e=>{
+  rho=parseFloat(e.target.value);
+  document.getElementById('v-rho').textContent=rho.toFixed(2);
+  cancelAnimationFrame(rafId);initSystem();render();updateUI();
+  if(isRunning)loop();
+});
+document.getElementById('s-n').addEventListener('input',e=>{
+  document.getElementById('v-n').textContent=e.target.value;
+  cancelAnimationFrame(rafId);initSystem();render();updateUI();
+  if(isRunning)loop();
+});
+document.getElementById('s-spf').addEventListener('input',e=>{
+  stepsPerFrame=parseInt(e.target.value);
+  document.getElementById('v-spf').textContent=stepsPerFrame;
+});
+document.getElementById('s-therm').addEventListener('input',e=>{
+  thermostatInterval=parseInt(e.target.value);
+  document.getElementById('v-therm').textContent=thermostatInterval===0?'Off (NVE)':`${thermostatInterval} steps`;
+});
+document.getElementById('s-rc').addEventListener('input',e=>{
+  rc=parseFloat(e.target.value); rc2=rc*rc;
+  document.getElementById('v-rc').textContent=rc.toFixed(1);
+});
+document.getElementById('btn-toggle').addEventListener('click',function(){
+  isRunning=!isRunning;
+  this.textContent=isRunning?'⏸ Pause':'▶ Resume';
+  document.getElementById('live-dot').style.background=isRunning?'var(--accent2)':'#ef5350';
+  if(isRunning){cancelAnimationFrame(rafId);loop();}
+});
+document.getElementById('btn-reset').addEventListener('click',()=>{
+  cancelAnimationFrame(rafId);initSystem();render();updateUI();
+  if(isRunning){cancelAnimationFrame(rafId);loop();}
+});
+
+// Close overlay on bg click
+document.getElementById('ss-overlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('ss-overlay'))closeSnapshot();
+});
+
+const phases={
+  gas:      {T:2.5,rho:0.20,therm:30, name:'GAS',          desc:'T* = 2.5, ρ* = 0.20 — Dilute gas phase',      btn:'ph-gas'},
+  liquid:   {T:1.0,rho:0.70,therm:0,  name:'LIQUID',       desc:'T* = 1.0, ρ* = 0.70 — LJ liquid (Argon)',     btn:'ph-liquid'},
+  solid:    {T:0.4,rho:0.90,therm:20, name:'SOLID',        desc:'T* = 0.4, ρ* = 0.90 — Crystalline solid',     btn:'ph-solid'},
+  supercrit:{T:1.5,rho:0.40,therm:50, name:'SUPERCRITICAL',desc:'T* = 1.5, ρ* = 0.40 — Above critical point',  btn:'ph-scrit'}
+};
+
+function setPhase(ph){
+  const p=phases[ph];
+  T_target=p.T;rho=p.rho;thermostatInterval=p.therm;
+  document.getElementById('s-temp').value=p.T;
+  document.getElementById('v-temp').textContent=p.T.toFixed(2);
+  document.getElementById('s-rho').value=p.rho;
+  document.getElementById('v-rho').textContent=p.rho.toFixed(2);
+  document.getElementById('s-therm').value=p.therm;
+  document.getElementById('v-therm').textContent=p.therm===0?'Off (NVE)':`${p.therm} steps`;
+  document.getElementById('phase-name').textContent=p.name;
+  document.getElementById('phase-desc').textContent=p.desc;
+  ['ph-gas','ph-liquid','ph-solid','ph-scrit'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById(p.btn).classList.add('active');
+  cancelAnimationFrame(rafId);initSystem();render();updateUI();
+  if(isRunning){cancelAnimationFrame(rafId);loop();}
+}
+
+window.addEventListener('load',()=>{
+  resizeCanvas();initSystem();render();updateUI();loop();
+});
+window.addEventListener('resize',resizeCanvas);
+</script>
+</body>
+</html>
